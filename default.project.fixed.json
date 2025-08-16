@@ -1,0 +1,410 @@
+{
+	"name": "BallCatchingGame",
+	"tree": {
+		"$className": "DataModel",
+		
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"GameManager": {
+				"$path": "src/server"
+			},
+			"GameConfig": {
+				"$path": "src/server/GameConfig.luau"
+			},
+			"Modules": {
+				"$className": "Folder",
+				"PlayerManager": {
+					"$path": "src/server/Modules/PlayerManager.luau"
+				},
+				"GameState": {
+					"$path": "src/server/Modules/GameState.luau"
+				},
+				"BallSystem": {
+					"$path": "src/server/Modules/BallSystem.luau"
+				},
+				"CollisionHandler": {
+					"$path": "src/server/Modules/CollisionHandler.luau"
+				}
+			}
+		},
+
+		"StarterPlayer": {
+			"$className": "StarterPlayer",
+			"StarterPlayerScripts": {
+				"$className": "StarterPlayerScripts",
+				"GameClient": {
+					"$path": "src/client"
+				}
+			}
+		},
+
+		"ReplicatedStorage": {
+			"$className": "ReplicatedStorage",
+			"RemoteEvents": {
+				"$className": "Folder",
+				"JoinGame": {
+					"$className": "RemoteEvent"
+				},
+				"LeaveGame": {
+					"$className": "RemoteEvent"
+				},
+				"PlayerJoined": {
+					"$className": "RemoteEvent"
+				},
+				"PlayerLeft": {
+					"$className": "RemoteEvent"
+				},
+				"GameStarted": {
+					"$className": "RemoteEvent"
+				},
+				"GameEnded": {
+					"$className": "RemoteEvent"
+				},
+				"ScoreUpdate": {
+					"$className": "RemoteEvent"
+				},
+				"TimerUpdate": {
+					"$className": "RemoteEvent"
+				}
+			}
+		},
+
+		"Workspace": {
+			"$className": "Workspace",
+			"GameArea": {
+				"$className": "Folder",
+				"JoinArea": {
+					"$className": "Folder",
+					"JoinPart": {
+						"$className": "Part",
+						"$properties": {
+							"Position": [0, 1, -10],
+							"Size": [10, 2, 10],
+							"Anchored": true,
+							"CanCollide": true
+						},
+						"ProximityPrompt": {
+							"$className": "ProximityPrompt",
+							"$properties": {
+								"ActionText": "Join Game",
+								"ObjectText": "Ball Catching Game",
+								"HoldDuration": 0
+							}
+						}
+					}
+				},
+				"SpawnPoints": {
+					"$className": "Folder",
+					"SpawnPoint1": {
+						"$className": "Part",
+						"$properties": {
+							"Position": [-15, 1, 15],
+							"Size": [4, 2, 4],
+							"Anchored": true,
+							"CanCollide": false
+						}
+					},
+					"SpawnPoint2": {
+						"$className": "Part",
+						"$properties": {
+							"Position": [15, 1, 15],
+							"Size": [4, 2, 4],
+							"Anchored": true,
+							"CanCollide": false
+						}
+					},
+					"SpawnPoint3": {
+						"$className": "Part",
+						"$properties": {
+							"Position": [-15, 1, -15],
+							"Size": [4, 2, 4],
+							"Anchored": true,
+							"CanCollide": false
+						}
+					},
+					"SpawnPoint4": {
+						"$className": "Part",
+						"$properties": {
+							"Position": [15, 1, -15],
+							"Size": [4, 2, 4],
+							"Anchored": true,
+							"CanCollide": false
+						}
+					}
+				},
+				"GameMap": {
+					"$className": "Folder",
+					"Ground": {
+						"$className": "Part",
+						"$properties": {
+							"Position": [0, 0, 0],
+							"Size": [100, 1, 100],
+							"Anchored": true,
+							"CanCollide": true
+						}
+					},
+					"Walls": {
+						"$className": "Folder",
+						"WallNorth": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [0, 10, -50],
+								"Size": [100, 20, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"WallSouth": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [0, 10, 50],
+								"Size": [100, 20, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"WallWest": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-50, 10, 0],
+								"Size": [1, 20, 100],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"WallEast": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [50, 10, 0],
+								"Size": [1, 20, 100],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						}
+					}
+				},
+				"GameZone": {
+					"$className": "Part",
+					"$properties": {
+						"Position": [0, 0.5, 0],
+						"Size": [90, 1, 90],
+						"Anchored": true,
+						"CanCollide": false,
+						"Transparency": 0.8
+					}
+				},
+				"Baskets": {
+					"$className": "Folder",
+					"Basket1": {
+						"$className": "Folder",
+						"Base": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-20, 1, 20],
+								"Size": [6, 2, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall1": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-23, 3, 20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall2": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-17, 3, 20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall3": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-20, 3, 23],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall4": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-20, 3, 17],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						}
+					},
+					"Basket2": {
+						"$className": "Folder",
+						"Base": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [20, 1, 20],
+								"Size": [6, 2, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall1": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [17, 3, 20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall2": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [23, 3, 20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall3": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [20, 3, 17],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall4": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [20, 3, 23],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						}
+					},
+					"Basket3": {
+						"$className": "Folder",
+						"Base": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-20, 1, -20],
+								"Size": [6, 2, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall1": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-23, 3, -20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall2": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-17, 3, -20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall3": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-20, 3, -23],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall4": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [-20, 3, -17],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						}
+					},
+					"Basket4": {
+						"$className": "Folder",
+						"Base": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [20, 1, -20],
+								"Size": [6, 2, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall1": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [17, 3, -20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall2": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [23, 3, -20],
+								"Size": [1, 4, 6],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall3": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [20, 3, -17],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						},
+						"Wall4": {
+							"$className": "Part",
+							"$properties": {
+								"Position": [20, 3, -23],
+								"Size": [6, 4, 1],
+								"Anchored": true,
+								"CanCollide": true
+							}
+						}
+					}
+				},
+				"BallSpawnArea": {
+					"$className": "Part",
+					"$properties": {
+						"Position": [0, 50, 0],
+						"Size": [80, 1, 80],
+						"Anchored": true,
+						"CanCollide": false,
+						"Transparency": 1
+					}
+				}
+			},
+			"SpawnLocation": {
+				"$className": "SpawnLocation",
+				"$properties": {
+					"Position": [0, 5, 0]
+				}
+			}
+		}
+	}
+}
