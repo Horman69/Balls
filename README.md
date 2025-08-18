@@ -129,4 +129,3 @@ rojo serve
 Проект воспроизведен с полным соблюдением ТЗ и архитектуры оригинала.
 
 ---
-*Generated and enhanced for [Rojo](https://github.com/rojo-rbx/rojo) 7.4.4.*
