@@ -43,20 +43,7 @@ local TweenService = game:GetService("TweenService")
 
 -- === ПОДКЛЮЧЕНИЕ МОДУЛЕЙ ===
 local shared = ReplicatedStorage:WaitForChild("shared")
-
--- ПРИНУДИТЕЛЬНАЯ ПЕРЕЗАГРУЗКА МОДУЛЯ v7.0
-print("🔄 ПРИНУДИТЕЛЬНАЯ ПЕРЕЗАГРУЗКА SoundManager v7.0...")
-local soundManagerModule = shared:WaitForChild("SoundManager")  -- ВОЗВРАЩАЕМСЯ К ОСНОВНОМУ
-
-local SoundManager = require(soundManagerModule)
-
--- РАСШИРЕННАЯ ДИАГНОСТИКА: Проверим, что именно загружено в SoundManager
-print("🔍 ДИАГНОСТИКА SoundManager v7.0:")
-print("  - Тип SoundManager:", type(SoundManager))
-print("  - Есть ли Initialize:", type(SoundManager.Initialize))
-print("  - Есть ли PlayCubeSpawn:", type(SoundManager.PlayCubeSpawn))
-print("  - Есть ли PlayCubePickup:", type(SoundManager.PlayCubePickup))
-print("  - Есть ли PlaySound:", type(SoundManager.PlaySound))
+local SoundManager = require(shared:WaitForChild("SoundManager"))
 
 -- Инициализация звуковой системы (БЕЗ музыки)
 if SoundManager.Initialize then
