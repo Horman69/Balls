@@ -9,7 +9,80 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 -- === ПОДКЛЮЧЕНИЕ МОДУЛЕЙ ===
--- Модули будут созданы позже для расширения функционала
+local shared = ReplicatedStorage:WaitForChild("shared")
+
+print("🔄 ПРИНУДИТЕЛЬНАЯ ПЕРЕЗАГРУЗКА SoundManager v6.0...")
+local soundManagerModule = shared:WaitForChild("SoundManager")
+
+local SoundManager = require(soundManagerModule)
+
+-- РАСШИРЕННАЯ ДИАГНОСТИКА: Проверим, что именно загружено в SoundManager
+print("🔍 ДИАГНОСТИКА SoundManager v6.0:")
+print("  - Тип SoundManager:", type(SoundManager))
+print("  - Есть ли Initialize:", type(SoundManager.Initialize))
+print("  - Есть ли PlayCubeSpawn:", type(SoundManager.PlayCubeSpawn))
+print("  - Есть ли PlayCubePickup:", type(SoundManager.PlayCubePickup))
+
+-- Инициализация звуковой системы
+SoundManager:Initialize()
+
+-- ДИАГНОСТИКА: Проверим после инициализации
+print("🔍 ДИАГНОСТИКА после Initialize v6.0:")
+print("  - PlayCubeSpawn после Initialize:", type(SoundManager.PlayCubeSpawn))
+print("  - PlayCubePickup после Initialize:", type(SoundManager.PlayCubePickup))
+
+-- 🖥️ Клиентская часть игры "Лови шарики"
+-- Обрабатывает UI и события от сервера
+
+print("🖥️ Клиент загружен для:", game.Players.LocalPlayer.Name)
+
+-- === ПОДКЛЮЧЕНИЕ СЕРВИСОВ ===
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+-- === ПОДКЛЮЧЕНИЕ МОДУЛЕЙ ===
+local shared = ReplicatedStorage:WaitForChild("shared")
+
+-- ПРИНУДИТЕЛЬНАЯ ПЕРЕЗАГРУЗКА МОДУЛЯ v7.0
+print("🔄 ПРИНУДИТЕЛЬНАЯ ПЕРЕЗАГРУЗКА SoundManager v7.0...")
+local soundManagerModule = shared:WaitForChild("SoundManager")  -- ВОЗВРАЩАЕМСЯ К ОСНОВНОМУ
+
+local SoundManager = require(soundManagerModule)
+
+-- РАСШИРЕННАЯ ДИАГНОСТИКА: Проверим, что именно загружено в SoundManager
+print("🔍 ДИАГНОСТИКА SoundManager v7.0:")
+print("  - Тип SoundManager:", type(SoundManager))
+print("  - Есть ли Initialize:", type(SoundManager.Initialize))
+print("  - Есть ли PlayCubeSpawn:", type(SoundManager.PlayCubeSpawn))
+print("  - Есть ли PlayCubePickup:", type(SoundManager.PlayCubePickup))
+print("  - Есть ли PlaySound:", type(SoundManager.PlaySound))
+
+-- Инициализация звуковой системы (БЕЗ музыки)
+if SoundManager.Initialize then
+	SoundManager:Initialize()
+else
+	warn("❌ КРИТИЧЕСКАЯ ОШИБКА: SoundManager.Initialize не найден!")
+end
+
+-- ДИАГНОСТИКА: Проверим после инициализации
+print("🔍 ДИАГНОСТИКА после Initialize v4.0:")
+print("  - PlayCubeSpawn после Initialize:", type(SoundManager.PlayCubeSpawn))
+print("  - PlayCubePickup после Initialize:", type(SoundManager.PlayCubePickup))
+if SoundManager.GetSoundNames then
+	print("  - Доступные звуки:", table.concat(SoundManager:GetSoundNames(), ", "))
+else
+	print("  - GetSoundNames не найден")
+end
+
+-- Проверим созданные звуки
+local loadedSounds = SoundManager:GetLoadedSounds()
+print("🎵 Загружено звуков:", #loadedSounds)
+for _, sound in pairs(loadedSounds) do
+	print("  -", sound.name, ":", sound.id)
+end
+
+-- Музыка будет запущена только при начале игры
 
 -- === ПОДКЛЮЧЕНИЕ СОБЫТИЙ ===
 local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
@@ -60,12 +133,13 @@ local function showNotification(text, color)
 	local tween1 = TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back), {Position = UDim2.new(0.5, -150, 0, 50)})
 	tween1:Play()
 
-	task.wait(2.5)
-
-	local tween2 = TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {Position = UDim2.new(0.5, -150, 0, -70)})
-	tween2:Play()
-	tween2.Completed:Connect(function()
-		screenGui:Destroy()
+	task.spawn(function()
+		task.wait(2.5)
+		local tween2 = TweenService:Create(frame, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {Position = UDim2.new(0.5, -150, 0, -70)})
+		tween2:Play()
+		tween2.Completed:Connect(function()
+			screenGui:Destroy()
+		end)
 	end)
 end
 
@@ -225,7 +299,10 @@ local function showGameResults(data)
 		end)
 	end
 	
-	closeButton.MouseButton1Click:Connect(closeResults)
+	closeButton.MouseButton1Click:Connect(function()
+		SoundManager:PlayButtonClick()  -- Звук нажатия кнопки
+		closeResults()
+	end)
 	
 	task.spawn(function()
 		task.wait(5)
@@ -325,6 +402,7 @@ local function createWaitingUI(data)
 
 	-- Обработка нажатия кнопки выхода
 	leaveButton.MouseButton1Click:Connect(function()
+		SoundManager:PlayButtonClick()  -- Звук нажатия кнопки
 		LeaveGameEvent:FireServer()
 	end)
 
@@ -421,6 +499,7 @@ local function createGameUI()
 
 	-- Обработка нажатия кнопки выхода
 	leaveButton.MouseButton1Click:Connect(function()
+		SoundManager:PlayButtonClick()  -- Звук нажатия кнопки
 		LeaveGameEvent:FireServer()
 	end)
 
@@ -431,17 +510,24 @@ end
 
 -- Обработка обновлений UI
 UpdateUIEvent.OnClientEvent:Connect(function(eventType, data)
-	print("📞 Клиент получил событие:", eventType)
+	print("� Клиент получил событие:", eventType)
 
 	if eventType == "JOIN_SUCCESS" then
 		isInGame = true
 		showNotification("Подключен к игре. Корзина №" .. data.basketNumber, Color3.fromRGB(70, 70, 70))
+
+	elseif eventType == "GAME_RELOADING" then
+		-- Дружелюбное сообщение о перезагрузке (синий цвет)
+		showNotification(data.reason, Color3.fromRGB(52, 152, 219))
 
 	elseif eventType == "JOIN_FAILED" then
 		showNotification("Ошибка подключения: " .. data.reason, Color3.fromRGB(220, 50, 50))
 
 	elseif eventType == "GAME_STARTED" then
 		print("🚀 Клиент: Игра началась!")
+		
+		-- Запускаем фоновую музыку при начале игры
+		SoundManager:StartBackgroundMusic()
 		
 		-- Закрываем UI ожидания если был открыт
 		if currentWaitingUI then
@@ -491,7 +577,7 @@ UpdateUIEvent.OnClientEvent:Connect(function(eventType, data)
 		showNotification("Ожидание игры", Color3.fromRGB(70, 70, 70))
 
 	elseif eventType == "PLAYER_JOINED_WAITING" then
-		print("👤 Клиент: Игрок присоединился к ожиданию:", data.playerName)
+		print("� Клиент: Игрок присоединился к ожиданию:", data.playerName)
 		if currentWaitingUI then
 			local playersLabel = currentWaitingUI.MainFrame.PlayersLabel
 			playersLabel.Text = "Игроки " .. data.playersCount .. "/" .. (data.maxPlayers or 4)
@@ -519,6 +605,9 @@ end)
 GameEndedEvent.OnClientEvent:Connect(function(data)
 	print("🏁 Клиент: Игра завершена!")
 
+	-- Останавливаем фоновую музыку
+	SoundManager:StopBackgroundMusic()
+
 	-- Скрываем игровой UI
 	if currentGameUI then
 		currentGameUI:Destroy()
@@ -535,6 +624,56 @@ GameEndedEvent.OnClientEvent:Connect(function(data)
 	showGameResults(data)
 
 	isInGame = false
+end)
+
+-- === ОБРАБОТКА ЗВУКОВЫХ СОБЫТИЙ ===
+local PlaySoundEvent = RemoteEvents:WaitForChild("PlaySound")
+PlaySoundEvent.OnClientEvent:Connect(function(soundName)
+	print("🔊 Клиент получил звуковое событие:", soundName)
+	
+	-- Обрабатываем различные звуки
+	if soundName == "BALL_PICKUP" then
+		SoundManager:PlayBallPickup()
+	elseif soundName == "BALL_SCORED" then
+		SoundManager:PlayBallScored()
+	elseif soundName == "CUBE_SPAWN" then
+		print("🔍 ОБРАБОТКА CUBE_SPAWN:")
+		print("  - SoundManager тип:", type(SoundManager))
+		print("  - PlayCubeSpawn тип:", type(SoundManager.PlayCubeSpawn))
+		
+		-- Проверим звуковые объекты
+		local loadedSounds = SoundManager:GetLoadedSounds()
+		print("  - Загружено звуков:", #loadedSounds)
+		
+		if SoundManager.PlayCubeSpawn then
+			SoundManager:PlayCubeSpawn()
+		else
+			warn("❌ PlayCubeSpawn НЕ НАЙДЕН! Переинициализируем...")
+			SoundManager:Initialize()  -- Переинициализация
+			if SoundManager.PlayCubeSpawn then
+				SoundManager:PlayCubeSpawn()
+			else
+				warn("❌ Даже после переинициализации не работает!")
+			end
+		end
+	elseif soundName == "CUBE_PICKUP" then
+		print("🔍 ОБРАБОТКА CUBE_PICKUP:")
+		print("  - PlayCubePickup тип:", type(SoundManager.PlayCubePickup))
+		if SoundManager.PlayCubePickup then
+			SoundManager:PlayCubePickup()
+		else
+			warn("❌ PlayCubePickup НЕ НАЙДЕН! Используем запасной вариант")
+			SoundManager:PlaySound("CUBE_PICKUP")
+		end
+	elseif soundName == "SYSTEM_OVERLOAD" then
+		SoundManager:PlaySystemOverload()
+	elseif soundName == "START_BACKGROUND_MUSIC" then
+		SoundManager:StartBackgroundMusic()
+	elseif soundName == "STOP_BACKGROUND_MUSIC" then
+		SoundManager:StopBackgroundMusic()
+	else
+		warn("❌ Неизвестный звук:", soundName)
+	end
 end)
 
 print("✅ Клиент инициализирован")

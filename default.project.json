@@ -59,12 +59,20 @@
 				},
 				"GameEnded": {
 					"$className": "RemoteEvent"
+				},
+				"PlaySound": {
+					"$className": "RemoteEvent"
+				}
+			},
+			"shared": {
+				"$className": "Folder",
+				"SoundManager": {
+					"$path": "src/shared/SoundManager.luau"
 				}
 			}
 		},
 
 		"Workspace": {
-			"$className": "Workspace",
 			"BallSpawnPoints": {
 				"$className": "Folder",
 				"SpawnPoint1": {

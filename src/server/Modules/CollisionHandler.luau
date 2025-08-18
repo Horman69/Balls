@@ -83,9 +83,29 @@ function CollisionHandler:RegisterBall(ball)
 	end
 end
 
+function CollisionHandler:RegisterPowerCube(cube)
+	if not cube or not cube.Parent then
+		return
+	end
+
+	local connection = cube.Touched:Connect(function(hit)
+		self:OnPowerCubeTouch(cube, hit)
+	end)
+
+	activeBallConnections[cube] = connection
+
+	if GameConfig.DEBUG_MODE then
+		print("💥 Зарегистрирован куб способностей для обработки столкновений")
+	end
+end
+
 function CollisionHandler:OnBallTouched(ball, hit)
 	if not ball or not ball.Parent then
 		return
+	end
+	
+	if not hit or not hit.Parent then
+		return -- hit или hit.Parent равен nil
 	end
 
 	-- Проверяем что шарик не уже подобран
@@ -95,6 +115,10 @@ function CollisionHandler:OnBallTouched(ball, hit)
 
 	-- Проверяем: касание от игрока?
 	local character = hit.Parent
+	if not character then
+		return -- hit.Parent равен nil
+	end
+	
 	local humanoid = character:FindFirstChild("Humanoid")
 	if not humanoid then
 		return
@@ -151,6 +175,15 @@ end
 
 function CollisionHandler:PickupBall(player, ball)
 	print("⚽ Игрок", player.Name, "подобрал шарик!")
+	
+	-- Воспроизводим звук подбора шарика для всех игроков
+	local RemoteEvents = game.ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if RemoteEvents then
+		local PlaySoundEvent = RemoteEvents:FindFirstChild("PlaySound")
+		if PlaySoundEvent then
+			PlaySoundEvent:FireAllClients("BALL_PICKUP")  -- Звук подбора шарика
+		end
+	end
 
 	-- Убираем обработчик столкновений шарика
 	if activeBallConnections[ball] then
@@ -198,6 +231,99 @@ function CollisionHandler:PickupBall(player, ball)
 	end
 end
 
+-- === ОБРАБОТКА КУБОВ СПОСОБНОСТЕЙ ===
+
+function CollisionHandler:OnPowerCubeTouch(cube, hit)
+	if not cube or not cube.Parent then
+		return
+	end
+	
+	if not hit or not hit.Parent then
+		return
+	end
+
+	-- Проверяем что куб не уже подобран
+	if not cube.CanCollide then
+		return
+	end
+
+	-- Проверяем: касание от игрока?
+	local character = hit.Parent
+	if not character then
+		return
+	end
+	
+	local humanoid = character:FindFirstChild("Humanoid")
+	if not humanoid then
+		return
+	end
+
+	-- Получаем игрока
+	local player = Players:GetPlayerFromCharacter(character)
+	if not player then
+		return
+	end
+
+	-- Проверяем: игрок участвует в игре?
+	if not PlayerManager then
+		return
+	end
+
+	local gamePlayers = PlayerManager:GetPlayers()
+	local isInGame = false
+	for _, gamePlayer in pairs(gamePlayers) do
+		if gamePlayer == player then
+			isInGame = true
+			break
+		end
+	end
+	
+	if not isInGame then
+		return
+	end
+
+	-- Проверяем: есть ли у игрока активная способность?
+	local PowerSystem = require(script.Parent.PowerSystem)
+	if PowerSystem:HasActivePower(player) then
+		if GameConfig.DEBUG_MODE then
+			print("🚫 Игрок", player.Name, "уже имеет активную способность, куб не подобран")
+		end
+		
+		-- Тихо блокируем подбор - без уведомлений
+		return
+	end
+
+	print("🎲 Игрок", player.Name, "подобрал куб способностей!")
+
+	-- Отключаем столкновения куба
+	cube.CanCollide = false
+	
+	-- Удаляем куб из системы отслеживания
+	if activeBallConnections[cube] then
+		activeBallConnections[cube]:Disconnect()
+		activeBallConnections[cube] = nil
+	end
+
+	-- Применяем случайную способность через PowerSystem
+	PowerSystem:ApplyRandomPower(player)
+
+	-- Звуковой эффект подбора куба способностей
+	local RemoteEvents = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if RemoteEvents then
+		local PlaySoundEvent = RemoteEvents:FindFirstChild("PlaySound")
+		if PlaySoundEvent then
+			PlaySoundEvent:FireClient(player, "CUBE_PICKUP")  -- Специальный звук для кубов
+		end
+	end
+
+	-- Удаляем куб
+	cube:Destroy()
+	
+	if GameConfig.DEBUG_MODE then
+		print("✅ Куб способностей подобран игроком", player.Name)
+	end
+end
+
 -- === ОБРАБОТКА КОРЗИН ===
 
 function CollisionHandler:StartBasketDetection(player)
@@ -237,6 +363,15 @@ end
 
 function CollisionHandler:DeliverBall(player, ball)
 	print("🏆 Игрок", player.Name, "доставил шарик в корзину!")
+	
+	-- Воспроизводим звук попадания в корзину для всех игроков
+	local RemoteEvents = game.ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if RemoteEvents then
+		local PlaySoundEvent = RemoteEvents:FindFirstChild("PlaySound")
+		if PlaySoundEvent then
+			PlaySoundEvent:FireAllClients("BALL_SCORED")  -- Звук попадания в корзину
+		end
+	end
 
 	-- Отключаем обработчик корзины
 	local basketConnection = basketConnections[player]

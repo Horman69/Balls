@@ -66,6 +66,12 @@
 				"TimerUpdate": {
 					"$className": "RemoteEvent"
 				}
+			},
+			"shared": {
+				"$className": "Folder",
+				"SoundManager": {
+					"$path": "src/shared/SoundManager.luau"
+				}
 			}
 		},
 

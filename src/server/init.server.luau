@@ -12,6 +12,7 @@ local PlayerManager = require(script.Modules.PlayerManager)
 local GameState = require(script.Modules.GameState)
 local BallSystem = require(script.Modules.BallSystem)
 local CollisionHandler = require(script.Modules.CollisionHandler)
+local PowerSystem = require(script.Modules.PowerSystem)
 
 -- === ЗАГРУЗКА КОНФИГУРАЦИИ ===
 local GameConfig = require(script.GameConfig)
@@ -24,6 +25,10 @@ local GameEndedEvent = RemoteEvents:WaitForChild("GameEnded")
 -- === ИНИЦИАЛИЗАЦИЯ МОДУЛЕЙ ===
 if not CollisionHandler:Initialize(PlayerManager) then
 	error("❌ Не удалось инициализировать CollisionHandler")
+end
+
+if not PowerSystem:Initialize() then
+	error("❌ Не удалось инициализировать PowerSystem")
 end
 
 -- === ГЛАВНЫЕ ФУНКЦИИ ИГРЫ ===
@@ -42,6 +47,7 @@ local function resetGame()
 	GameState:Reset()
 	BallSystem:Reset()
 	CollisionHandler:ClearAll()
+	PowerSystem:Reset()
 
 	print("✅ Готовы к новой игре!")
 end
@@ -49,6 +55,17 @@ end
 -- Функция: Завершить игру (теперь доступна для колбэков)
 endGame = function(reason)
 	print("🏁 GameManager: Завершаем игру. Причина:", reason)
+	
+	-- Воспроизводим системный звук завершения игры
+	local RemoteEvents = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if RemoteEvents then
+		local PlaySoundEvent = RemoteEvents:FindFirstChild("PlaySound")
+		if PlaySoundEvent then
+			PlaySoundEvent:FireAllClients("SYSTEM_OVERLOAD")  -- Системное уведомление о завершении
+			-- Останавливаем фоновую музыку
+			PlaySoundEvent:FireAllClients("STOP_BACKGROUND_MUSIC")
+		end
+	end
 
 	-- 1. Меняем состояние
 	GameState:SetState("ENDED", reason)
@@ -114,6 +131,17 @@ end
 -- Функция: Начать игру (координирует все модули)
 startGame = function()
 	print("🚀 GameManager: Начинаем игру!")
+	
+	-- Воспроизводим системный звук начала игры
+	local RemoteEvents = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if RemoteEvents then
+		local PlaySoundEvent = RemoteEvents:FindFirstChild("PlaySound")
+		if PlaySoundEvent then
+			PlaySoundEvent:FireAllClients("SYSTEM_OVERLOAD")  -- Системное уведомление о старте
+			-- Запускаем фоновую музыку
+			PlaySoundEvent:FireAllClients("START_BACKGROUND_MUSIC")
+		end
+	end
 
 	-- 1. Меняем состояние через модуль GameState
 	GameState:SetState("PLAYING", "Достаточно игроков для старта")
@@ -158,11 +186,25 @@ local function handlePlayerJoin(player)
 
 	-- Проверяем состояние игры
 	if not GameState:CanJoinGame() then
-		print("❌ Нельзя войти в игру. Состояние:", GameState:GetState())
+		local currentState = GameState:GetState()
+		print("❌ Нельзя войти в игру. Состояние:", currentState)
+
+		local eventType
+		local reason
+		if currentState == "ENDED" then
+			eventType = "GAME_RELOADING"
+			reason = "🔄 Игра перезагружается, попробуйте через несколько секунд"
+		elseif currentState == "PLAYING" then
+			eventType = "JOIN_FAILED"
+			reason = "⏳ Игра уже началась, дождитесь следующей партии"
+		else
+			eventType = "JOIN_FAILED"
+			reason = "🎮 Система готовится к новой игре"
+		end
 
 		-- Уведомляем игрока
-		UpdateUIEvent:FireClient(player, "JOIN_FAILED", {
-			reason = "Игра уже идет или завершена"
+		UpdateUIEvent:FireClient(player, eventType, {
+			reason = reason
 		})
 		return
 	end
@@ -249,6 +291,16 @@ LeaveGameEvent.OnServerEvent:Connect(function(player)
 	if GameState:IsGameActive() and not PlayerManager:CanContinueGame() then
 		-- Во время игры недостаточно игроков
 		print("⏹️ Недостаточно игроков для продолжения игры (мин.", GameConfig.MIN_PLAYERS, ")")
+		
+		-- Воспроизводим системный звук критического события
+		local RemoteEvents = ReplicatedStorage:FindFirstChild("RemoteEvents")
+		if RemoteEvents then
+			local PlaySoundEvent = RemoteEvents:FindFirstChild("PlaySound")
+			if PlaySoundEvent then
+				PlaySoundEvent:FireAllClients("SYSTEM_OVERLOAD")  -- Критическое системное событие
+			end
+		end
+		
 		endGame("NOT_ENOUGH_PLAYERS")
 	elseif GameState:IsWaitingForStart() and playersCount < GameConfig.MIN_PLAYERS then
 		-- Во время ожидания стало меньше минимума - отменяем ожидание
@@ -359,5 +411,20 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- === ГЛОБАЛЬНЫЕ ФУНКЦИИ ДЛЯ РЕГИСТРАЦИИ ОБЪЕКТОВ ===
+-- Позволяют другим модулям регистрировать объекты без создания циклических зависимостей
+
+function _G.RegisterBall(ball)
+	if CollisionHandler then
+		CollisionHandler:RegisterBall(ball)
+	end
+end
+
+function _G.RegisterPowerCube(cube)
+	if CollisionHandler then
+		CollisionHandler:RegisterPowerCube(cube)
+	end
+end
 
 print("✅ Сервер игры инициализирован")
